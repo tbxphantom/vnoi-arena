@@ -3,7 +3,16 @@
 import { useParams } from "next/navigation";
 import { useEffect, useState, useCallback } from "react";
 import { apiFetch } from "@/lib/api";
-import { Upload, Download, Trophy, CheckSquare, Square, RefreshCw } from "lucide-react";
+import {
+  Upload,
+  Download,
+  Trophy,
+  CheckSquare,
+  Square,
+  RefreshCw,
+  FileSpreadsheet,
+  Lock,
+} from "lucide-react";
 
 export default function AIProblemPage() {
   const { slug } = useParams<{ slug: string }>();
@@ -41,7 +50,6 @@ export default function AIProblemPage() {
     loadMySubs();
   }, [loadProblem, loadLeaderboard, loadMySubs, lbView]);
 
-  // Poll pending submissions
   useEffect(() => {
     const hasPending = mySubs.some((s) => s.status === "PENDING" || s.status === "UPLOADING");
     if (!hasPending) return;
@@ -66,12 +74,12 @@ export default function AIProblemPage() {
         method: "POST",
         body: form,
       });
-      setMsg("Đã nộp file! AI Worker đang chấm cả Public & Private...");
+      setMsg("Đã nộp file! AI Eval Worker đang chấm song song Public & Private...");
       setFile(null);
       setNote("");
       loadMySubs();
     } catch (err: any) {
-      setError(err.message || "Lỗi upload (hãy đảm bảo bạn đã đăng nhập)");
+      setError(err.message || "Lỗi upload (vui lòng đăng nhập trước khi nộp bài)");
     } finally {
       setUploading(false);
     }
@@ -91,31 +99,38 @@ export default function AIProblemPage() {
     }
   };
 
-  if (!problem) return <div className="text-slate-400">{error || "Đang tải..."}</div>;
+  if (!problem) {
+    return (
+      <div className="max-w-[1200px] mx-auto px-5 py-8 text-gray-600">
+        {error || "Đang tải cuộc thi..."}
+      </div>
+    );
+  }
 
   return (
-    <div className="space-y-6">
-      <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <div className="flex items-center gap-2 mb-1">
-              <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300">
-                {problem.metric} ({problem.direction})
+    <div className="bg-[#f6f8fa] min-h-[calc(100vh-110px)] pb-12">
+      {/* Deep Navy PTIT AI Arena Competition Header */}
+      <div className="arena-hero-bg text-white py-8">
+        <div className="max-w-[1200px] mx-auto px-5 flex flex-wrap items-center justify-between gap-4">
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
+              <span className="px-2.5 py-0.5 rounded-full bg-white/15">
+                Metric: {problem.metric} ({problem.direction})
               </span>
-              <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300">
+              <span className="px-2.5 py-0.5 rounded-full bg-white/15">
                 Norm: {problem.norm_method}
               </span>
               <span
-                className={`text-xs font-semibold px-2.5 py-0.5 rounded-full ${
+                className={`px-2.5 py-0.5 rounded-full ${
                   problem.phase === "PRIVATE_REVEALED"
-                    ? "bg-emerald-500/20 text-emerald-300"
-                    : "bg-amber-500/20 text-amber-300"
+                    ? "bg-[#1ba94c] text-white"
+                    : "bg-[#f2711c] text-white"
                 }`}
               >
                 Phase: {problem.phase}
               </span>
             </div>
-            <h1 className="text-2xl font-extrabold text-white">{problem.title}</h1>
+            <h1 className="text-2xl md:text-3xl font-extrabold">{problem.title}</h1>
           </div>
 
           <div className="flex flex-wrap gap-2">
@@ -124,9 +139,9 @@ export default function AIProblemPage() {
                 href={problem.dataset_url}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-white"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white text-[#133046] hover:bg-blue-50 text-xs font-bold shadow-sm transition"
               >
-                <Download className="w-3.5 h-3.5 text-cyan-400" /> Tải Dataset
+                <Download className="w-3.5 h-3.5 text-[#2185d0]" /> Download Dataset
               </a>
             )}
             {problem.sample_sub_url && (
@@ -134,261 +149,313 @@ export default function AIProblemPage() {
                 href={problem.sample_sub_url}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-white"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#1ba94c] hover:bg-[#169140] text-white text-xs font-bold shadow-sm transition"
               >
-                <Download className="w-3.5 h-3.5 text-emerald-400" /> Sample CSV
+                <FileSpreadsheet className="w-3.5 h-3.5" /> Sample CSV
               </a>
             )}
           </div>
         </div>
+      </div>
 
-        {/* Tabs */}
-        <div className="flex gap-2 mt-5 border-t border-slate-800 pt-4">
+      {/* Codabench-style Tab Bar */}
+      <div className="bg-white border-b border-[#d4d4d5]">
+        <div className="max-w-[1200px] mx-auto px-5 flex gap-1">
           {(["overview", "submit", "leaderboard"] as const).map((t) => (
             <button
               key={t}
               onClick={() => setTab(t)}
-              className={`px-4 py-1.5 rounded-lg text-sm font-semibold transition ${
+              className={`px-5 py-3 text-sm font-bold border-b-[3px] transition ${
                 tab === t
-                  ? "bg-cyan-600 text-white"
-                  : "bg-slate-950 text-slate-400 hover:text-white border border-slate-800"
+                  ? "border-[#2185d0] text-[#133046] bg-[#f2f6fa]/60"
+                  : "border-transparent text-gray-500 hover:text-[#133046]"
               }`}
             >
               {t === "overview"
-                ? "Mô tả & Quy tắc"
+                ? "Overview & Rules"
                 : t === "submit"
-                ? `Nộp bài & Lịch sử (${mySubs.length})`
-                : "Bảng xếp hạng (Norm)"}
+                ? `My Submissions (${mySubs.length})`
+                : "Results / Leaderboard"}
             </button>
           ))}
         </div>
       </div>
 
-      {error && (
-        <div className="p-3 rounded-lg bg-red-500/10 border border-red-500/30 text-red-300 text-sm">
-          {error}
-        </div>
-      )}
-      {msg && (
-        <div className="p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-sm">
-          {msg}
-        </div>
-      )}
-
-      {tab === "overview" && (
-        <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-6 space-y-4">
-          <div className="whitespace-pre-wrap text-slate-200 text-sm leading-relaxed">
-            {problem.description_md}
+      {/* Main Content */}
+      <div className="max-w-[1200px] mx-auto px-5 pt-6 space-y-5">
+        {error && (
+          <div className="p-3.5 rounded-md bg-red-50 border border-red-300 text-red-800 text-sm font-medium">
+            {error}
           </div>
-          <div className="grid sm:grid-cols-3 gap-3 pt-4 border-t border-slate-800 text-xs">
-            <div className="p-3 rounded-lg bg-slate-950 border border-slate-800">
-              <div className="text-slate-400">Cột yêu cầu</div>
-              <div className="font-mono text-white mt-1">
-                {problem.id_column}, {problem.target_column}
+        )}
+        {msg && (
+          <div className="p-3.5 rounded-md bg-emerald-50 border border-emerald-300 text-emerald-800 text-sm font-medium">
+            {msg}
+          </div>
+        )}
+
+        {tab === "overview" && (
+          <div className="grid lg:grid-cols-3 gap-6">
+            <div className="lg:col-span-2 arena-card">
+              <div className="arena-card-header">Problem Description</div>
+              <div className="p-6 whitespace-pre-wrap text-[#2e2e2e] text-[15px] leading-relaxed">
+                {problem.description_md}
               </div>
             </div>
-            <div className="p-3 rounded-lg bg-slate-950 border border-slate-800">
-              <div className="text-slate-400">Chuẩn hóa điểm</div>
-              <div className="font-mono text-cyan-300 mt-1">
-                {problem.norm_method} (Baseline={problem.baseline_score})
-              </div>
-            </div>
-            <div className="p-3 rounded-lg bg-slate-950 border border-slate-800">
-              <div className="text-slate-400">Hạn mức &amp; Private</div>
-              <div className="text-white mt-1">
-                {problem.daily_limit} lần/ngày • Chọn tối đa {problem.max_selected} bài
+            <div className="arena-card h-fit">
+              <div className="arena-card-header">Evaluation &amp; Normalization Rules</div>
+              <div className="p-5 space-y-3 text-sm">
+                <div className="flex justify-between border-b border-gray-100 pb-2">
+                  <span className="text-gray-500">Metric</span>
+                  <span className="font-bold text-[#133046]">
+                    {problem.metric} ({problem.direction})
+                  </span>
+                </div>
+                <div className="flex justify-between border-b border-gray-100 pb-2">
+                  <span className="text-gray-500">Normalization</span>
+                  <span className="font-bold text-[#2185d0]">{problem.norm_method}</span>
+                </div>
+                <div className="flex justify-between border-b border-gray-100 pb-2">
+                  <span className="text-gray-500">Baseline Score</span>
+                  <span className="font-mono font-bold">{problem.baseline_score}</span>
+                </div>
+                <div className="flex justify-between border-b border-gray-100 pb-2">
+                  <span className="text-gray-500">Required Columns</span>
+                  <span className="font-mono text-xs bg-gray-100 px-2 py-0.5 rounded">
+                    {problem.id_column}, {problem.target_column}
+                  </span>
+                </div>
+                <div className="flex justify-between border-b border-gray-100 pb-2">
+                  <span className="text-gray-500">Daily Limit</span>
+                  <span className="font-bold">{problem.daily_limit} / day</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-gray-500">Private Selection</span>
+                  <span className="font-bold">Max {problem.max_selected} subs</span>
+                </div>
               </div>
             </div>
           </div>
-        </div>
-      )}
+        )}
 
-      {tab === "submit" && (
-        <div className="space-y-6">
-          <form
-            onSubmit={handleUpload}
-            className="rounded-xl border border-slate-800 bg-slate-900/70 p-6 space-y-4"
-          >
-            <h2 className="font-bold text-white flex items-center gap-2">
-              <Upload className="w-4 h-4 text-cyan-400" /> Nộp file dự đoán (.csv)
-            </h2>
-            <div className="grid sm:grid-cols-2 gap-4">
-              <input
-                type="file"
-                accept=".csv"
-                required
-                onChange={(e) => setFile(e.target.files?.[0] || null)}
-                className="block w-full text-sm text-slate-300 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-cyan-600 file:text-white file:font-semibold hover:file:bg-cyan-500"
-              />
-              <input
-                type="text"
-                value={note}
-                onChange={(e) => setNote(e.target.value)}
-                placeholder="Ghi chú mô hình (vd: LightGBM v2, ensemble...)"
-                className="px-3.5 py-2 rounded-lg bg-slate-950 border border-slate-800 text-sm text-white"
-              />
-            </div>
-            <button
-              disabled={uploading || !file}
-              type="submit"
-              className="px-5 py-2 rounded-lg bg-cyan-600 hover:bg-cyan-500 disabled:opacity-50 text-white text-sm font-semibold transition"
-            >
-              {uploading ? "Đang tải lên..." : "Gửi chấm bài"}
-            </button>
-          </form>
+        {tab === "submit" && (
+          <div className="space-y-6">
+            <form onSubmit={handleUpload} className="arena-card overflow-hidden">
+              <div className="arena-card-header flex items-center gap-2">
+                <Upload className="w-4 h-4 text-[#2185d0]" /> Upload Prediction File (.csv)
+              </div>
+              <div className="p-6 space-y-4">
+                <div className="grid sm:grid-cols-2 gap-4">
+                  <div className="border-2 border-dashed border-gray-300 rounded-md p-4 bg-[#fafafa]">
+                    <input
+                      type="file"
+                      accept=".csv"
+                      required
+                      onChange={(e) => setFile(e.target.files?.[0] || null)}
+                      className="block w-full text-sm text-gray-700 file:mr-4 file:py-1.5 file:px-4 file:rounded file:border-0 file:bg-[#42637c] file:text-white file:font-semibold hover:file:bg-[#2185d0]"
+                    />
+                  </div>
+                  <input
+                    type="text"
+                    value={note}
+                    onChange={(e) => setNote(e.target.value)}
+                    placeholder="Ghi chú mô hình (vd: XGBoost fold 5, ensemble...)"
+                    className="px-3.5 py-2 border border-gray-300 rounded-md text-sm bg-white focus:outline-none focus:border-[#2185d0]"
+                  />
+                </div>
+                <button
+                  disabled={uploading || !file}
+                  type="submit"
+                  className="px-6 py-2 rounded bg-[#2185d0] hover:bg-[#1678c2] disabled:opacity-50 text-white text-sm font-bold transition"
+                >
+                  {uploading ? "Đang tải lên..." : "Submit CSV"}
+                </button>
+              </div>
+            </form>
 
-          <div className="rounded-xl border border-slate-800 bg-slate-900/70 overflow-hidden">
-            <div className="px-4 py-3 border-b border-slate-800 flex items-center justify-between">
-              <span className="font-semibold text-white">
-                Bài nộp của bạn (Tick chọn tối đa {problem.max_selected} bài cho Private LB)
-              </span>
-              <button
-                onClick={loadMySubs}
-                className="text-xs text-slate-400 hover:text-white inline-flex items-center gap-1"
-              >
-                <RefreshCw className="w-3.5 h-3.5" /> Làm mới
-              </button>
+            <div className="arena-card overflow-hidden">
+              <div className="arena-card-header flex items-center justify-between">
+                <span>
+                  My Submissions (Chọn tối đa {problem.max_selected} bài cho Private Leaderboard)
+                </span>
+                <button
+                  onClick={loadMySubs}
+                  className="text-xs text-[#2185d0] hover:underline inline-flex items-center gap-1"
+                >
+                  <RefreshCw className="w-3.5 h-3.5" /> Refresh
+                </button>
+              </div>
+              <table className="vnoi-table">
+                <thead>
+                  <tr>
+                    <th className="w-20">Private</th>
+                    <th>Filename &amp; Note</th>
+                    <th className="w-28">Status</th>
+                    <th className="w-32">Public Raw</th>
+                    <th className="w-32">Private Raw</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {mySubs.length === 0 ? (
+                    <tr>
+                      <td colSpan={5} className="text-center text-gray-500 py-6">
+                        Bạn chưa nộp bài nào.
+                      </td>
+                    </tr>
+                  ) : (
+                    mySubs.map((s) => (
+                      <tr key={s.id}>
+                        <td className="text-center">
+                          <button
+                            disabled={s.status !== "SCORED"}
+                            onClick={() => toggleSelect(s.id, !s.is_selected)}
+                            className="text-[#2185d0] disabled:opacity-30"
+                            title="Chọn chấm Private LB"
+                          >
+                            {s.is_selected ? (
+                              <CheckSquare className="w-5 h-5" />
+                            ) : (
+                              <Square className="w-5 h-5 text-gray-400" />
+                            )}
+                          </button>
+                        </td>
+                        <td>
+                          <div className="font-semibold text-[#133046]">{s.filename}</div>
+                          {s.note && <div className="text-xs text-gray-500">{s.note}</div>}
+                          {s.error_message && (
+                            <div className="text-xs text-red-600 font-medium mt-0.5">
+                              {s.error_message}
+                            </div>
+                          )}
+                        </td>
+                        <td>
+                          <span
+                            className={`px-2 py-0.5 rounded text-xs font-bold ${
+                              s.status === "SCORED"
+                                ? "bg-emerald-100 text-emerald-800"
+                                : s.status === "ERROR"
+                                ? "bg-red-100 text-red-700"
+                                : "bg-amber-100 text-amber-800"
+                            }`}
+                          >
+                            {s.status}
+                          </span>
+                        </td>
+                        <td className="font-mono font-bold text-[#133046]">
+                          {s.public_raw_score !== null ? s.public_raw_score : "—"}
+                        </td>
+                        <td className="font-mono font-bold text-emerald-700">
+                          {s.private_raw_score !== null ? (
+                            s.private_raw_score
+                          ) : (
+                            <span className="inline-flex items-center gap-1 text-gray-400 font-normal text-xs">
+                              <Lock className="w-3 h-3" /> Hidden
+                            </span>
+                          )}
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
             </div>
-            <table className="w-full text-sm">
-              <thead className="bg-slate-950/60 text-slate-400 text-left">
+          </div>
+        )}
+
+        {tab === "leaderboard" && leaderboard && (
+          <div className="arena-card overflow-hidden">
+            <div className="arena-card-header flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2">
+                <Trophy className="w-4 h-4 text-[#f2711c]" />
+                <span>
+                  {leaderboard.view} Leaderboard — Best Raw:{" "}
+                  <strong className="font-mono text-[#2185d0]">
+                    {leaderboard.best_raw_score ?? "—"}
+                  </strong>
+                </span>
+              </div>
+              <div className="flex gap-2">
+                <button
+                  onClick={() => setLbView("PUBLIC")}
+                  className={`px-3.5 py-1 rounded-full text-xs font-bold transition ${
+                    lbView === "PUBLIC"
+                      ? "bg-[#2185d0] text-white"
+                      : "bg-white border border-gray-300 text-gray-700"
+                  }`}
+                >
+                  Public Leaderboard
+                </button>
+                <button
+                  disabled={!leaderboard.private_unlocked}
+                  onClick={() => setLbView("PRIVATE")}
+                  className={`px-3.5 py-1 rounded-full text-xs font-bold transition disabled:opacity-40 ${
+                    lbView === "PRIVATE"
+                      ? "bg-[#1ba94c] text-white"
+                      : "bg-white border border-gray-300 text-gray-700"
+                  }`}
+                >
+                  Private Leaderboard {!leaderboard.private_unlocked && "(Locked)"}
+                </button>
+              </div>
+            </div>
+
+            <table className="vnoi-table">
+              <thead>
                 <tr>
-                  <th className="px-4 py-2">Private</th>
-                  <th className="px-4 py-2">File &amp; Ghi chú</th>
-                  <th className="px-4 py-2">Trạng thái</th>
-                  <th className="px-4 py-2">Public Raw</th>
-                  <th className="px-4 py-2">Private Raw</th>
+                  <th className="w-16">Rank</th>
+                  {leaderboard.view === "PRIVATE" && <th className="w-24">Shake-up</th>}
+                  <th>Participant</th>
+                  <th className="w-36">Raw ({leaderboard.metric})</th>
+                  <th className="w-48">Normalized Score (0–100)</th>
+                  <th className="w-24">Entries</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-800">
-                {mySubs.map((s) => (
-                  <tr key={s.id}>
-                    <td className="px-4 py-3">
-                      <button
-                        disabled={s.status !== "SCORED"}
-                        onClick={() => toggleSelect(s.id, !s.is_selected)}
-                        className="text-cyan-400 disabled:opacity-30"
-                        title="Chọn chấm Private LB"
-                      >
-                        {s.is_selected ? (
-                          <CheckSquare className="w-5 h-5" />
-                        ) : (
-                          <Square className="w-5 h-5 text-slate-500" />
-                        )}
-                      </button>
-                    </td>
-                    <td className="px-4 py-3">
-                      <div className="font-medium text-white">{s.filename}</div>
-                      {s.note && <div className="text-xs text-slate-400">{s.note}</div>}
-                      {s.error_message && (
-                        <div className="text-xs text-red-400 mt-0.5">{s.error_message}</div>
-                      )}
-                    </td>
-                    <td className="px-4 py-3 text-xs font-semibold">
-                      <span
-                        className={`px-2 py-0.5 rounded ${
-                          s.status === "SCORED"
-                            ? "bg-emerald-500/20 text-emerald-300"
-                            : s.status === "ERROR"
-                            ? "bg-red-500/20 text-red-300"
-                            : "bg-amber-500/20 text-amber-300"
-                        }`}
-                      >
-                        {s.status}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3 font-mono text-cyan-300">
-                      {s.public_raw_score !== null ? s.public_raw_score : "—"}
-                    </td>
-                    <td className="px-4 py-3 font-mono text-emerald-300">
-                      {s.private_raw_score !== null ? s.private_raw_score : "Ẩn"}
+              <tbody>
+                {leaderboard.entries.length === 0 ? (
+                  <tr>
+                    <td colSpan={6} className="text-center text-gray-500 py-6">
+                      Chưa có bài nộp nào trên bảng xếp hạng.
                     </td>
                   </tr>
-                ))}
+                ) : (
+                  leaderboard.entries.map((e: any) => (
+                    <tr key={e.user_id}>
+                      <td className="font-extrabold text-[#133046]">#{e.rank}</td>
+                      {leaderboard.view === "PRIVATE" && (
+                        <td className="font-mono text-xs font-bold">
+                          {e.shakeup > 0 ? (
+                            <span className="text-[#1ba94c]">▲ +{e.shakeup}</span>
+                          ) : e.shakeup < 0 ? (
+                            <span className="text-[#db2828]">▼ {e.shakeup}</span>
+                          ) : (
+                            <span className="text-gray-400">—</span>
+                          )}
+                        </td>
+                      )}
+                      <td className="font-bold text-[#1958c1]">{e.username}</td>
+                      <td className="font-mono text-gray-800">{e.raw_score}</td>
+                      <td>
+                        <div className="flex items-center gap-2">
+                          <div className="flex-1 h-2 bg-gray-200 rounded-full overflow-hidden">
+                            <div
+                              className="h-full bg-[#1ba94c]"
+                              style={{ width: `${Math.min(100, Math.max(0, e.normalized_score))}%` }}
+                            />
+                          </div>
+                          <span className="font-mono font-bold text-[#133046] w-14 text-right">
+                            {e.normalized_score}
+                          </span>
+                        </div>
+                      </td>
+                      <td className="text-gray-600">{e.submissions_count}</td>
+                    </tr>
+                  ))
+                )}
               </tbody>
             </table>
           </div>
-        </div>
-      )}
-
-      {tab === "leaderboard" && leaderboard && (
-        <div className="rounded-xl border border-slate-800 bg-slate-900/70 overflow-hidden">
-          <div className="px-4 py-3 border-b border-slate-800 flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2 font-semibold text-white">
-              <Trophy className="w-4 h-4 text-amber-400" />
-              Bảng xếp hạng ({leaderboard.view}) — Best Raw:{" "}
-              <span className="font-mono text-cyan-300">
-                {leaderboard.best_raw_score ?? "—"}
-              </span>
-            </div>
-            <div className="flex gap-2">
-              <button
-                onClick={() => setLbView("PUBLIC")}
-                className={`px-3 py-1 rounded-lg text-xs font-semibold ${
-                  lbView === "PUBLIC" ? "bg-cyan-600 text-white" : "bg-slate-800 text-slate-300"
-                }`}
-              >
-                Public LB
-              </button>
-              <button
-                disabled={!leaderboard.private_unlocked}
-                onClick={() => setLbView("PRIVATE")}
-                className={`px-3 py-1 rounded-lg text-xs font-semibold disabled:opacity-40 ${
-                  lbView === "PRIVATE"
-                    ? "bg-emerald-600 text-white"
-                    : "bg-slate-800 text-slate-300"
-                }`}
-              >
-                Private LB {!leaderboard.private_unlocked && "(Chưa mở)"}
-              </button>
-            </div>
-          </div>
-
-          <table className="w-full text-sm">
-            <thead className="bg-slate-950/60 text-slate-400 text-left">
-              <tr>
-                <th className="px-4 py-2.5">Hạng</th>
-                {leaderboard.view === "PRIVATE" && <th className="px-4 py-2.5">Shake-up</th>}
-                <th className="px-4 py-2.5">Thí sinh</th>
-                <th className="px-4 py-2.5">Raw ({leaderboard.metric})</th>
-                <th className="px-4 py-2.5">Norm Score (0–100)</th>
-                <th className="px-4 py-2.5">Số lần nộp</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-800">
-              {leaderboard.entries.length === 0 ? (
-                <tr>
-                  <td colSpan={6} className="px-4 py-6 text-center text-slate-500">
-                    Chưa có bài nộp nào được chấm điểm.
-                  </td>
-                </tr>
-              ) : (
-                leaderboard.entries.map((e: any) => (
-                  <tr key={e.user_id} className="hover:bg-slate-800/40">
-                    <td className="px-4 py-3 font-bold text-white">#{e.rank}</td>
-                    {leaderboard.view === "PRIVATE" && (
-                      <td className="px-4 py-3 font-mono text-xs font-bold">
-                        {e.shakeup > 0 ? (
-                          <span className="text-emerald-400">▲ +{e.shakeup}</span>
-                        ) : e.shakeup < 0 ? (
-                          <span className="text-red-400">▼ {e.shakeup}</span>
-                        ) : (
-                          <span className="text-slate-500">—</span>
-                        )}
-                      </td>
-                    )}
-                    <td className="px-4 py-3 font-semibold text-white">{e.username}</td>
-                    <td className="px-4 py-3 font-mono text-slate-300">{e.raw_score}</td>
-                    <td className="px-4 py-3 font-mono font-bold text-cyan-300">
-                      {e.normalized_score}
-                    </td>
-                    <td className="px-4 py-3 text-slate-400">{e.submissions_count}</td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-      )}
+        )}
+      </div>
     </div>
   );
 }
