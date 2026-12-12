@@ -5,17 +5,7 @@ import { useParams } from "next/navigation";
 import { useEffect, useState, useCallback } from "react";
 import { apiFetch } from "@/lib/api";
 import MarkdownMath from "@/components/MarkdownMath";
-import {
-  Upload,
-  Download,
-  Trophy,
-  CheckSquare,
-  Square,
-  RefreshCw,
-  FileSpreadsheet,
-  Lock,
-  TrendingUp,
-} from "lucide-react";
+import { Download, FileSpreadsheet, CheckSquare, Square, RefreshCw, Lock, TrendingUp } from "lucide-react";
 
 export default function AIProblemPage() {
   const { slug } = useParams<{ slug: string }>();
@@ -36,9 +26,7 @@ export default function AIProblemPage() {
 
   const loadLeaderboard = useCallback(
     (v: "PUBLIC" | "PRIVATE") => {
-      apiFetch(`/api/ai/problems/${slug}/leaderboard?view=${v}`)
-        .then(setLeaderboard)
-        .catch(() => {});
+      apiFetch(`/api/ai/problems/${slug}/leaderboard?view=${v}`).then(setLeaderboard).catch(() => {});
     },
     [slug]
   );
@@ -73,16 +61,13 @@ export default function AIProblemPage() {
       const form = new FormData();
       form.append("file", file);
       form.append("note", note);
-      await apiFetch(`/api/ai/problems/${slug}/upload`, {
-        method: "POST",
-        body: form,
-      });
-      setMsg("Đã nộp file! Hệ thống đang chấm song song Public & Private...");
+      await apiFetch(`/api/ai/problems/${slug}/upload`, { method: "POST", body: form });
+      setMsg("Đã nộp file CSV! Hệ thống đang chấm song song Public & Private...");
       setFile(null);
       setNote("");
       loadMySubs();
     } catch (err: any) {
-      setError(err.message || "Lỗi upload (vui lòng đăng nhập trước khi nộp bài)");
+      setError(err.message || "Lỗi upload (vui lòng đăng nhập)");
     } finally {
       setUploading(false);
     }
@@ -103,418 +88,351 @@ export default function AIProblemPage() {
   };
 
   if (!problem) {
-    return <div className="vnoi-container px-5 py-8 text-slate-500">{error || "Đang tải..."}</div>;
+    return <div className="vnoi-container px-5 py-6 text-[var(--text-muted)]">{error || "Loading..."}</div>;
   }
 
-  // Build score progression points for inline SVG chart
   const scoredSubs = [...mySubs]
     .filter((s) => s.status === "SCORED" && s.public_raw_score !== null)
     .reverse();
 
   return (
-    <div className="min-h-[calc(100vh-110px)] pb-12">
-      {/* Deep Navy Competition Header */}
-      <div className="arena-hero-bg text-white py-8">
-        <div className="max-w-[1200px] mx-auto px-5 flex flex-wrap items-center justify-between gap-4">
-          <div className="space-y-2">
-            <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
-              <Link href="/ai" className="text-blue-200 hover:text-white hover:underline">
-                &laquo; All Benchmarks
-              </Link>
-              <span>•</span>
-              <Link href="/contests" className="text-blue-200 hover:text-white hover:underline">
-                Contest Track
-              </Link>
-              <span className="px-2.5 py-0.5 rounded-full bg-white/15">
-                {problem.metric} ({problem.direction})
-              </span>
-              <span
-                className={`px-2.5 py-0.5 rounded-full ${
-                  problem.phase === "PRIVATE_REVEALED" ? "bg-[#1ba94c]" : "bg-[#f2711c]"
-                }`}
-              >
-                Phase: {problem.phase}
-              </span>
-            </div>
-            <h1 className="text-2xl md:text-3xl font-extrabold">{problem.title}</h1>
-          </div>
-
-          <div className="flex flex-wrap gap-2">
-            {problem.dataset_url && (
-              <a
-                href={problem.dataset_url}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white text-[#133046] hover:bg-blue-50 text-xs font-bold shadow-sm transition"
-              >
-                <Download className="w-3.5 h-3.5 text-[#2185d0]" /> Download Dataset
-              </a>
-            )}
-            {problem.sample_sub_url && (
-              <a
-                href={problem.sample_sub_url}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#1ba94c] hover:bg-[#169140] text-white text-xs font-bold shadow-sm transition"
-              >
-                <FileSpreadsheet className="w-3.5 h-3.5" /> Sample CSV
-              </a>
-            )}
+    <div className="vnoi-container px-5 py-5 space-y-5">
+      {/* Classic VNOJ Problem Header */}
+      <div className="vnoi-h1 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <span>{problem.title}</span>
+          <div className="text-xs font-normal text-[var(--text-muted)] mt-0.5 flex flex-wrap gap-2">
+            <span className="font-mono">ID: {problem.slug}</span>
+            <span>•</span>
+            <span>Metric: <strong>{problem.metric} ({problem.direction})</strong></span>
+            <span>•</span>
+            <span>Phase: <strong className="text-[#1ba94c]">{problem.phase}</strong></span>
           </div>
         </div>
+        <Link href="/ai" className="vnoi-link text-xs font-semibold">
+          &laquo; AI Arena list
+        </Link>
       </div>
 
-      {/* Tab Bar */}
-      <div className="bg-[var(--bg-surface)] border-b border-[var(--border-color)]">
-        <div className="max-w-[1200px] mx-auto px-5 flex gap-1">
-          {(["overview", "submit", "leaderboard"] as const).map((t) => (
-            <button
-              key={t}
-              onClick={() => setTab(t)}
-              className={`px-5 py-3 text-sm font-bold border-b-[3px] transition ${
-                tab === t
-                  ? "border-[#2185d0] text-[#2185d0] bg-[var(--bg-subtle)]"
-                  : "border-transparent text-slate-500 hover:text-[var(--text-main)]"
-              }`}
-            >
-              {t === "overview"
-                ? "Overview & Rules"
-                : t === "submit"
-                ? `My Submissions (${mySubs.length})`
-                : "Results / Leaderboard"}
+      {/* 2-column VNOJ layout: Left 9 cols tabs + content, Right 3 cols specs & downloads */}
+      <div className="grid lg:grid-cols-12 gap-5">
+        <div className="lg:col-span-9 space-y-4">
+          <div className="vnoi-tabs">
+            <button onClick={() => setTab("overview")} className={`vnoi-tab ${tab === "overview" ? "vnoi-tab-active" : ""}`}>
+              Description
             </button>
-          ))}
-        </div>
-      </div>
-
-      <div className="max-w-[1200px] mx-auto px-5 pt-6 space-y-5">
-        {error && (
-          <div className="p-3.5 rounded-md bg-red-50 dark:bg-red-950/30 border border-red-300 text-red-700 dark:text-red-300 text-sm font-medium">
-            {error}
+            <button onClick={() => setTab("submit")} className={`vnoi-tab ${tab === "submit" ? "vnoi-tab-active" : ""}`}>
+              Submit &amp; History ({mySubs.length})
+            </button>
+            <button onClick={() => setTab("leaderboard")} className={`vnoi-tab ${tab === "leaderboard" ? "vnoi-tab-active" : ""}`}>
+              Leaderboard
+            </button>
           </div>
-        )}
-        {msg && (
-          <div className="p-3.5 rounded-md bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-300 text-emerald-800 dark:text-emerald-300 text-sm font-medium">
-            {msg}
-          </div>
-        )}
 
-        {tab === "overview" && (
-          <div className="grid lg:grid-cols-3 gap-6">
-            <div className="lg:col-span-2 arena-card">
-              <div className="arena-card-header">Problem Description</div>
-              <div className="p-6">
-                <MarkdownMath content={problem.description_md} />
-              </div>
+          {error && (
+            <div className="p-2.5 border border-red-400 bg-red-50 dark:bg-red-950/30 text-red-700 dark:text-red-300 text-xs font-semibold">
+              {error}
             </div>
-            <div className="arena-card h-fit">
-              <div className="arena-card-header">Evaluation &amp; Normalization</div>
-              <div className="p-5 space-y-3 text-sm">
-                <div className="flex justify-between border-b border-[var(--border-color)] pb-2">
-                  <span className="text-slate-500">Metric</span>
-                  <span className="font-bold">
-                    {problem.metric} ({problem.direction})
-                  </span>
-                </div>
-                <div className="flex justify-between border-b border-[var(--border-color)] pb-2">
-                  <span className="text-slate-500">Normalization</span>
-                  <span className="font-bold text-[#2185d0]">{problem.norm_method}</span>
-                </div>
-                <div className="flex justify-between border-b border-[var(--border-color)] pb-2">
-                  <span className="text-slate-500">Baseline Score</span>
-                  <span className="font-mono font-bold">{problem.baseline_score}</span>
-                </div>
-                <div className="flex justify-between border-b border-[var(--border-color)] pb-2">
-                  <span className="text-slate-500">Required Columns</span>
-                  <span className="font-mono text-xs bg-[var(--bg-subtle)] px-2 py-0.5 rounded">
-                    {problem.id_column}, {problem.target_column}
-                  </span>
-                </div>
-                <div className="flex justify-between border-b border-[var(--border-color)] pb-2">
-                  <span className="text-slate-500">Daily Limit</span>
-                  <span className="font-bold">{problem.daily_limit} / day</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-slate-500">Private Select</span>
-                  <span className="font-bold">Max {problem.max_selected} subs</span>
-                </div>
-              </div>
+          )}
+          {msg && (
+            <div className="p-2.5 border border-[#1ba94c] bg-emerald-50 dark:bg-emerald-950/30 text-[#005a00] dark:text-emerald-300 text-xs font-semibold">
+              {msg}
             </div>
-          </div>
-        )}
+          )}
 
-        {tab === "submit" && (
-          <div className="space-y-6">
-            <form onSubmit={handleUpload} className="arena-card">
-              <div className="arena-card-header flex items-center gap-2">
-                <Upload className="w-4 h-4 text-[#2185d0]" /> Upload Prediction File (.csv)
-              </div>
-              <div className="p-6 space-y-4">
-                <div className="grid sm:grid-cols-2 gap-4">
-                  <div className="border-2 border-dashed border-[var(--border-color)] rounded-md p-4 bg-[var(--bg-subtle)]">
+          {tab === "overview" && (
+            <div className="border border-t-0 border-[var(--border-color)] p-4">
+              <MarkdownMath content={problem.description_md} />
+            </div>
+          )}
+
+          {tab === "submit" && (
+            <div className="space-y-4">
+              <form onSubmit={handleUpload} className="vnoi-box">
+                <div className="vnoi-box-header">Upload CSV Submission</div>
+                <div className="p-4 space-y-3 text-sm">
+                  <div className="grid sm:grid-cols-2 gap-3">
                     <input
                       type="file"
                       accept=".csv"
                       required
                       onChange={(e) => setFile(e.target.files?.[0] || null)}
-                      className="block w-full text-sm file:mr-4 file:py-1.5 file:px-4 file:rounded file:border-0 file:bg-[#42637c] file:text-white file:font-semibold hover:file:bg-[#2185d0]"
+                      className="text-xs border border-[var(--border-color)] p-2 bg-[var(--bg-subtle)]"
+                    />
+                    <input
+                      type="text"
+                      value={note}
+                      onChange={(e) => setNote(e.target.value)}
+                      placeholder="Model note (e.g. LightGBM v2)..."
+                      className="px-3 py-1.5 border border-[var(--border-color)] bg-[var(--bg-surface)] text-xs"
                     />
                   </div>
-                  <input
-                    type="text"
-                    value={note}
-                    onChange={(e) => setNote(e.target.value)}
-                    placeholder="Ghi chú mô hình (vd: LightGBM fold 5, ensemble...)"
-                    className="px-3.5 py-2 border border-[var(--border-color)] rounded-md text-sm bg-[var(--bg-surface)]"
-                  />
+                  <button disabled={uploading || !file} type="submit" className="vnoi-btn disabled:opacity-50">
+                    {uploading ? "Uploading..." : "Submit CSV"}
+                  </button>
                 </div>
-                <button
-                  disabled={uploading || !file}
-                  type="submit"
-                  className="px-6 py-2 rounded bg-[#2185d0] hover:bg-[#1678c2] disabled:opacity-50 text-white text-sm font-bold transition"
-                >
-                  {uploading ? "Đang tải lên..." : "Submit CSV"}
-                </button>
-              </div>
-            </form>
+              </form>
 
-            {/* Score Progression Chart */}
-            {scoredSubs.length >= 2 && (
-              <div className="arena-card p-5 space-y-3">
-                <div className="text-sm font-bold flex items-center gap-2">
-                  <TrendingUp className="w-4 h-4 text-[#1ba94c]" /> Biểu đồ tiến trình điểm Public ({problem.metric})
+              {scoredSubs.length >= 2 && (
+                <div className="vnoi-box p-3 space-y-2">
+                  <div className="text-xs font-bold flex items-center gap-1.5">
+                    <TrendingUp className="w-3.5 h-3.5 text-[#1ba94c]" /> Public Score Progression ({problem.metric})
+                  </div>
+                  <div className="w-full h-28">
+                    <svg viewBox="0 0 600 110" className="w-full h-full overflow-visible">
+                      {(() => {
+                        const vals = scoredSubs.map((s) => s.public_raw_score as number);
+                        const minV = Math.min(...vals);
+                        const maxV = Math.max(...vals);
+                        const span = maxV - minV || 1;
+                        const pts = vals.map((v, i) => ({
+                          x: 25 + (i / (vals.length - 1)) * 550,
+                          y: 90 - ((v - minV) / span) * 70,
+                          v,
+                          id: scoredSubs[i].id,
+                        }));
+                        return (
+                          <>
+                            <polyline fill="none" stroke="#2366a8" strokeWidth="2" points={pts.map((p) => `${p.x},${p.y}`).join(" ")} />
+                            {pts.map((p) => (
+                              <g key={p.id}>
+                                <circle cx={p.x} cy={p.y} r="4" fill="#1ba94c" />
+                                <text x={p.x} y={p.y - 7} textAnchor="middle" fontSize="10" fill="currentColor">
+                                  {p.v}
+                                </text>
+                              </g>
+                            ))}
+                          </>
+                        );
+                      })()}
+                    </svg>
+                  </div>
                 </div>
-                <div className="w-full h-36">
-                  <svg viewBox="0 0 600 120" className="w-full h-full overflow-visible">
-                    {(() => {
-                      const vals = scoredSubs.map((s) => s.public_raw_score as number);
-                      const minV = Math.min(...vals);
-                      const maxV = Math.max(...vals);
-                      const span = maxV - minV || 1;
-                      const pts = vals.map((v, i) => {
-                        const x = 30 + (i / (vals.length - 1)) * 540;
-                        const y = 100 - ((v - minV) / span) * 80;
-                        return { x, y, v, id: scoredSubs[i].id };
-                      });
-                      const poly = pts.map((p) => `${p.x},${p.y}`).join(" ");
-                      return (
-                        <>
-                          <polyline
-                            fill="none"
-                            stroke="#2185d0"
-                            strokeWidth="2.5"
-                            points={poly}
-                          />
-                          {pts.map((p) => (
-                            <g key={p.id}>
-                              <circle cx={p.x} cy={p.y} r="4.5" fill="#1ba94c" />
-                              <text
-                                x={p.x}
-                                y={p.y - 8}
-                                textAnchor="middle"
-                                fontSize="10"
-                                fill="currentColor"
-                              >
-                                {p.v}
-                              </text>
-                            </g>
-                          ))}
-                        </>
-                      );
-                    })()}
-                  </svg>
-                </div>
-              </div>
-            )}
+              )}
 
-            <div className="arena-card">
-              <div className="arena-card-header flex items-center justify-between">
-                <span>
-                  My Submissions (Tick chọn tối đa {problem.max_selected} bài cho Private LB)
-                </span>
-                <button
-                  onClick={loadMySubs}
-                  className="text-xs text-[#2185d0] hover:underline inline-flex items-center gap-1"
-                >
-                  <RefreshCw className="w-3.5 h-3.5" /> Refresh
-                </button>
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-bold">
+                    My Submissions (Tick tối đa {problem.max_selected} bài cho Private LB)
+                  </span>
+                  <button onClick={loadMySubs} className="vnoi-link inline-flex items-center gap-1">
+                    <RefreshCw className="w-3 h-3" /> Refresh
+                  </button>
+                </div>
+                <table className="vnoi-table">
+                  <thead>
+                    <tr>
+                      <th className="w-16">Private</th>
+                      <th>File &amp; Note</th>
+                      <th className="w-24">Status</th>
+                      <th className="w-28">Public Raw</th>
+                      <th className="w-28">Private Raw</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {mySubs.length === 0 ? (
+                      <tr>
+                        <td colSpan={5} className="text-center py-5 text-[var(--text-muted)]">
+                          Chưa có bài nộp nào.
+                        </td>
+                      </tr>
+                    ) : (
+                      mySubs.map((s) => (
+                        <tr key={s.id}>
+                          <td className="text-center">
+                            <button
+                              disabled={s.status !== "SCORED"}
+                              onClick={() => toggleSelect(s.id, !s.is_selected)}
+                              className="text-[#2366a8] disabled:opacity-30"
+                            >
+                              {s.is_selected ? <CheckSquare className="w-4 h-4" /> : <Square className="w-4 h-4 text-gray-400" />}
+                            </button>
+                          </td>
+                          <td>
+                            <div className="font-semibold">{s.filename}</div>
+                            {s.note && <div className="text-[11px] text-[var(--text-muted)]">{s.note}</div>}
+                            {s.error_message && <div className="text-[11px] text-[#ef1b53]">{s.error_message}</div>}
+                          </td>
+                          <td>
+                            <span
+                              className={`px-1.5 py-0.5 text-[11px] font-bold ${
+                                s.status === "SCORED"
+                                  ? "bg-[#53f23f] text-[#005a00]"
+                                  : s.status === "ERROR"
+                                  ? "bg-[#cccccc] text-[#ef1b53]"
+                                  : "bg-[#fff3cd] text-[#856404]"
+                              }`}
+                            >
+                              {s.status}
+                            </span>
+                          </td>
+                          <td className="font-mono font-bold">
+                            {s.public_raw_score !== null ? s.public_raw_score : "—"}
+                          </td>
+                          <td className="font-mono font-bold text-[#1ba94c]">
+                            {s.private_raw_score !== null ? (
+                              s.private_raw_score
+                            ) : (
+                              <span className="inline-flex items-center gap-1 text-[var(--text-muted)] font-normal text-xs">
+                                <Lock className="w-3 h-3" /> Hidden
+                              </span>
+                            )}
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
               </div>
+            </div>
+          )}
+
+          {tab === "leaderboard" && leaderboard && (
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div>
+                  Best Raw ({leaderboard.metric}):{" "}
+                  <strong className="font-mono">{leaderboard.best_raw_score ?? "—"}</strong> • Norm:{" "}
+                  <strong>{leaderboard.norm_method}</strong>
+                </div>
+                <div className="flex gap-1.5">
+                  <button
+                    onClick={() => setLbView("PUBLIC")}
+                    className={lbView === "PUBLIC" ? "vnoi-btn" : "vnoi-btn-dark opacity-70"}
+                  >
+                    Public LB
+                  </button>
+                  <button
+                    disabled={!leaderboard.private_unlocked}
+                    onClick={() => setLbView("PRIVATE")}
+                    className={`disabled:opacity-40 ${lbView === "PRIVATE" ? "vnoi-btn" : "vnoi-btn-dark"}`}
+                  >
+                    Private LB {!leaderboard.private_unlocked && "(Locked)"}
+                  </button>
+                </div>
+              </div>
+
               <table className="vnoi-table">
                 <thead>
                   <tr>
-                    <th className="w-20">Private</th>
-                    <th>Filename &amp; Note</th>
-                    <th className="w-28">Status</th>
-                    <th className="w-32">Public Raw</th>
-                    <th className="w-32">Private Raw</th>
+                    <th className="w-14">Rank</th>
+                    {leaderboard.view === "PRIVATE" && <th className="w-20">Shake</th>}
+                    <th>User</th>
+                    <th className="w-28">Raw Score</th>
+                    <th className="w-44">Norm Score (0–100)</th>
+                    <th className="w-16">Subs</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {mySubs.length === 0 ? (
+                  {leaderboard.entries.length === 0 ? (
                     <tr>
-                      <td colSpan={5} className="text-center text-slate-500 py-6">
-                        Bạn chưa nộp bài nào.
+                      <td colSpan={6} className="text-center py-5 text-[var(--text-muted)]">
+                        Chưa có kết quả trên bảng xếp hạng.
                       </td>
                     </tr>
                   ) : (
-                    mySubs.map((s) => (
-                      <tr key={s.id}>
-                        <td className="text-center">
-                          <button
-                            disabled={s.status !== "SCORED"}
-                            onClick={() => toggleSelect(s.id, !s.is_selected)}
-                            className="text-[#2185d0] disabled:opacity-30"
-                          >
-                            {s.is_selected ? (
-                              <CheckSquare className="w-5 h-5" />
+                    leaderboard.entries.map((e: any) => (
+                      <tr key={e.user_id}>
+                        <td className="font-bold">#{e.rank}</td>
+                        {leaderboard.view === "PRIVATE" && (
+                          <td className="font-mono text-xs font-bold">
+                            {e.shakeup > 0 ? (
+                              <span className="text-[#1ba94c]">+{e.shakeup}</span>
+                            ) : e.shakeup < 0 ? (
+                              <span className="text-[#ef1b53]">{e.shakeup}</span>
                             ) : (
-                              <Square className="w-5 h-5 text-slate-400" />
+                              "0"
                             )}
-                          </button>
-                        </td>
+                          </td>
+                        )}
                         <td>
-                          <div className="font-semibold">{s.filename}</div>
-                          {s.note && <div className="text-xs text-slate-500">{s.note}</div>}
-                          {s.error_message && (
-                            <div className="text-xs text-red-500 font-medium mt-0.5">
-                              {s.error_message}
+                          <Link href="/users" className="vnoi-link font-bold">
+                            {e.username}
+                          </Link>
+                        </td>
+                        <td className="font-mono">{e.raw_score}</td>
+                        <td>
+                          <div className="flex items-center gap-2">
+                            <div className="flex-1 h-2 bg-gray-200 dark:bg-gray-700 overflow-hidden">
+                              <div
+                                className="h-full bg-[#1ba94c]"
+                                style={{ width: `${Math.min(100, Math.max(0, e.normalized_score))}%` }}
+                              />
                             </div>
-                          )}
-                        </td>
-                        <td>
-                          <span
-                            className={`px-2 py-0.5 rounded text-xs font-bold ${
-                              s.status === "SCORED"
-                                ? "bg-emerald-100 text-emerald-800"
-                                : s.status === "ERROR"
-                                ? "bg-red-100 text-red-700"
-                                : "bg-amber-100 text-amber-800"
-                            }`}
-                          >
-                            {s.status}
-                          </span>
-                        </td>
-                        <td className="font-mono font-bold">
-                          {s.public_raw_score !== null ? s.public_raw_score : "—"}
-                        </td>
-                        <td className="font-mono font-bold text-[#1ba94c]">
-                          {s.private_raw_score !== null ? (
-                            s.private_raw_score
-                          ) : (
-                            <span className="inline-flex items-center gap-1 text-slate-400 font-normal text-xs">
-                              <Lock className="w-3 h-3" /> Hidden
+                            <span className="font-mono font-bold w-12 text-right">
+                              {e.normalized_score}
                             </span>
-                          )}
+                          </div>
                         </td>
+                        <td>{e.submissions_count}</td>
                       </tr>
                     ))
                   )}
                 </tbody>
               </table>
             </div>
-          </div>
-        )}
+          )}
+        </div>
 
-        {tab === "leaderboard" && leaderboard && (
-          <div className="arena-card">
-            <div className="arena-card-header flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-2">
-                <Trophy className="w-4 h-4 text-[#f2711c]" />
-                <span>
-                  {leaderboard.view} Leaderboard — Best Raw:{" "}
-                  <strong className="font-mono text-[#2185d0]">
-                    {leaderboard.best_raw_score ?? "—"}
-                  </strong>
-                </span>
+        {/* Right 3 cols — Classic VNOJ Action & Metadata Rail */}
+        <aside className="lg:col-span-3 space-y-3 text-xs">
+          <button onClick={() => setTab("submit")} className="vnoi-btn w-full py-2">
+            Submit CSV Solution
+          </button>
+
+          {problem.dataset_url && (
+            <a
+              href={problem.dataset_url}
+              target="_blank"
+              rel="noreferrer"
+              className="vnoi-btn-dark w-full py-2 flex items-center justify-center gap-1.5"
+            >
+              <Download className="w-3.5 h-3.5" /> Download Dataset
+            </a>
+          )}
+          {problem.sample_sub_url && (
+            <a
+              href={problem.sample_sub_url}
+              target="_blank"
+              rel="noreferrer"
+              className="block w-full py-2 text-center font-semibold border border-[var(--border-color)] bg-[var(--bg-subtle)] hover:bg-[var(--bg-outer)]"
+            >
+              <span className="inline-flex items-center gap-1">
+                <FileSpreadsheet className="w-3.5 h-3.5 text-[#1ba94c]" /> Sample CSV
+              </span>
+            </a>
+          )}
+
+          <div className="vnoi-box">
+            <div className="vnoi-box-header">Benchmark specs</div>
+            <div className="p-3 space-y-2">
+              <div className="flex justify-between">
+                <span className="text-[var(--text-muted)]">Metric:</span>
+                <strong>{problem.metric} ({problem.direction})</strong>
               </div>
-              <div className="flex gap-2">
-                <button
-                  onClick={() => setLbView("PUBLIC")}
-                  className={`px-3.5 py-1 rounded-full text-xs font-bold transition ${
-                    lbView === "PUBLIC"
-                      ? "bg-[#2185d0] text-white"
-                      : "bg-[var(--bg-surface)] border border-[var(--border-color)]"
-                  }`}
-                >
-                  Public Leaderboard
-                </button>
-                <button
-                  disabled={!leaderboard.private_unlocked}
-                  onClick={() => setLbView("PRIVATE")}
-                  className={`px-3.5 py-1 rounded-full text-xs font-bold transition disabled:opacity-40 ${
-                    lbView === "PRIVATE"
-                      ? "bg-[#1ba94c] text-white"
-                      : "bg-[var(--bg-surface)] border border-[var(--border-color)]"
-                  }`}
-                >
-                  Private Leaderboard {!leaderboard.private_unlocked && "(Locked)"}
-                </button>
+              <div className="flex justify-between">
+                <span className="text-[var(--text-muted)]">Norm:</span>
+                <strong>{problem.norm_method}</strong>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-[var(--text-muted)]">Baseline:</span>
+                <strong className="font-mono">{problem.baseline_score}</strong>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-[var(--text-muted)]">Columns:</span>
+                <strong className="font-mono">{problem.id_column}, {problem.target_column}</strong>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-[var(--text-muted)]">Daily limit:</span>
+                <strong>{problem.daily_limit}/day</strong>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-[var(--text-muted)]">Private select:</span>
+                <strong>max {problem.max_selected}</strong>
               </div>
             </div>
-
-            <table className="vnoi-table">
-              <thead>
-                <tr>
-                  <th className="w-16">Rank</th>
-                  {leaderboard.view === "PRIVATE" && <th className="w-24">Shake-up</th>}
-                  <th>Participant</th>
-                  <th className="w-36">Raw ({leaderboard.metric})</th>
-                  <th className="w-52">Normalized Score (0–100)</th>
-                  <th className="w-24">Entries</th>
-                </tr>
-              </thead>
-              <tbody>
-                {leaderboard.entries.length === 0 ? (
-                  <tr>
-                    <td colSpan={6} className="text-center text-slate-500 py-6">
-                      Chưa có bài nộp nào trên bảng xếp hạng.
-                    </td>
-                  </tr>
-                ) : (
-                  leaderboard.entries.map((e: any) => (
-                    <tr key={e.user_id}>
-                      <td className="font-extrabold">#{e.rank}</td>
-                      {leaderboard.view === "PRIVATE" && (
-                        <td className="font-mono text-xs font-bold">
-                          {e.shakeup > 0 ? (
-                            <span className="text-[#1ba94c]">▲ +{e.shakeup}</span>
-                          ) : e.shakeup < 0 ? (
-                            <span className="text-[#db2828]">▼ {e.shakeup}</span>
-                          ) : (
-                            <span className="text-slate-400">—</span>
-                          )}
-                        </td>
-                      )}
-                      <td>
-                        <Link
-                          href="/users"
-                          className="font-bold text-[#1958c1] dark:text-blue-400 hover:underline"
-                        >
-                          {e.username}
-                        </Link>
-                      </td>
-                      <td className="font-mono">{e.raw_score}</td>
-                      <td>
-                        <div className="flex items-center gap-2">
-                          <div className="flex-1 h-2 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
-                            <div
-                              className="h-full bg-[#1ba94c]"
-                              style={{ width: `${Math.min(100, Math.max(0, e.normalized_score))}%` }}
-                            />
-                          </div>
-                          <span className="font-mono font-bold w-14 text-right">
-                            {e.normalized_score}
-                          </span>
-                        </div>
-                      </td>
-                      <td>{e.submissions_count}</td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
           </div>
-        )}
+        </aside>
       </div>
     </div>
   );

@@ -3,47 +3,64 @@
 @tailwind utilities;
 
 :root {
-  --bg-outer: #f4f5f7;
+  --bg-outer: #eeeeee;
   --bg-surface: #ffffff;
-  --bg-subtle: #f8fafc;
-  --border-color: #d4d4d5;
-  --text-main: #1f2937;
-  --text-muted: #64748b;
+  --bg-subtle: #f5f5f5;
+  --border-color: #cccccc;
+  --text-main: #222222;
+  --text-muted: #666666;
   --link-color: #1958c1;
+  --link-hover: #0645ad;
+  --vnoi-dark: #231f20;
+  --vnoi-green: #1ba94c;
+  --vnoi-blue: #2366a8;
 }
 
 html.dark {
-  --bg-outer: #0f1115;
-  --bg-surface: #181b20;
-  --bg-subtle: #20242c;
-  --border-color: #2f3542;
-  --text-main: #e5e7eb;
-  --text-muted: #9ca3af;
-  --link-color: #60a5fa;
+  --bg-outer: #111111;
+  --bg-surface: #1a1a1a;
+  --bg-subtle: #242424;
+  --border-color: #3a3a3a;
+  --text-main: #e6e6e6;
+  --text-muted: #9a9a9a;
+  --link-color: #66bbff;
+  --link-hover: #99d1ff;
 }
 
 body {
   background-color: var(--bg-outer);
   color: var(--text-main);
-  font-family: "Segoe UI", "SF Pro Display", "Helvetica Neue", Arial, sans-serif;
-  font-size: 15px;
-  line-height: 1.5;
+  font-family: "Segoe UI", "Lucida Grande", Arial, sans-serif;
+  font-size: 14.5px;
+  line-height: 1.4;
 }
 
+a.vnoi-link {
+  color: var(--link-color);
+  text-decoration: none;
+}
+a.vnoi-link:hover {
+  color: var(--link-hover);
+  text-decoration: underline;
+}
+
+/* Centered VNOJ #page-container */
 .vnoi-container {
-  max-width: 1200px;
+  max-width: 1140px;
   margin: 0 auto;
   background-color: var(--bg-surface);
   border-left: 1px solid var(--border-color);
   border-right: 1px solid var(--border-color);
-  min-height: calc(100vh - 110px);
+  min-height: calc(100vh - 96px);
+  box-shadow: 0 0 6px rgba(0, 0, 0, 0.05);
 }
 
+/* Classic VNOJ dense bordered table */
 .vnoi-table {
   width: 100%;
   border-collapse: collapse;
   background: var(--bg-surface);
-  font-size: 14px;
+  font-size: 13.5px;
 }
 
 .vnoi-table thead th {
@@ -51,79 +68,138 @@ body {
   color: #ffffff;
   font-weight: 600;
   text-align: left;
-  padding: 9px 12px;
+  padding: 7px 10px;
   border: 1px solid #231f20;
 }
 
 .vnoi-table tbody td {
-  padding: 9px 12px;
+  padding: 6px 10px;
   border: 1px solid var(--border-color);
   color: var(--text-main);
+  vertical-align: middle;
 }
 
 .vnoi-table tbody tr:nth-child(even) {
-  background-color: rgba(128, 128, 128, 0.04);
+  background-color: rgba(0, 0, 0, 0.03);
+}
+
+html.dark .vnoi-table tbody tr:nth-child(even) {
+  background-color: rgba(255, 255, 255, 0.03);
 }
 
 .vnoi-table tbody tr:hover {
-  background-color: rgba(33, 133, 208, 0.08);
+  background-color: rgba(25, 88, 193, 0.06);
 }
 
+/* Classic VNOJ sidebar / panel box */
 .vnoi-box {
   background: var(--bg-surface);
   border: 1px solid var(--border-color);
-  border-radius: 3px;
-  overflow: hidden;
 }
 
 .vnoi-box-header {
   background: #231f20;
   color: #ffffff;
-  padding: 8px 13px;
+  padding: 7px 11px;
   font-weight: 600;
-  font-size: 14px;
+  font-size: 13.5px;
   display: flex;
   align-items: center;
   justify-content: space-between;
 }
 
+/* Unified VNOJ card (replaces SaaS rounded cards on AI Arena too) */
 .arena-card {
   background: var(--bg-surface);
   border: 1px solid var(--border-color);
-  border-radius: 6px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
-  overflow: hidden;
 }
 
 .arena-card-header {
-  background: var(--bg-subtle);
+  background: #231f20;
+  color: #ffffff;
+  padding: 7px 12px;
+  font-weight: 600;
+  font-size: 13.5px;
+}
+
+/* VNOJ classic tab bar */
+.vnoi-tabs {
+  display: flex;
   border-bottom: 1px solid var(--border-color);
-  padding: 10px 16px;
-  font-weight: 700;
+  gap: 2px;
+}
+
+.vnoi-tab {
+  padding: 7px 14px;
+  font-size: 13.5px;
+  font-weight: 600;
+  border: 1px solid transparent;
+  border-bottom: none;
+  color: var(--text-muted);
+  background: var(--bg-subtle);
+  cursor: pointer;
+}
+
+.vnoi-tab:hover {
   color: var(--text-main);
 }
 
-.arena-hero-bg {
-  background-color: #133046;
-  background-image:
-    radial-gradient(circle at 15% 30%, rgba(33, 133, 208, 0.28) 0%, transparent 42%),
-    radial-gradient(circle at 85% 70%, rgba(27, 169, 76, 0.18) 0%, transparent 45%),
-    linear-gradient(135deg, #133046 0%, #1c4463 100%);
+.vnoi-tab-active {
+  background: var(--bg-surface);
+  color: var(--text-main);
+  border-color: var(--border-color);
+  border-top: 3px solid #1ba94c;
+  margin-bottom: -1px;
 }
 
-/* Markdown & KaTeX prose styling */
+/* Classic VNOJ blue action button */
+.vnoi-btn {
+  background-color: #2366a8;
+  color: #ffffff;
+  font-weight: 600;
+  font-size: 13px;
+  padding: 6px 14px;
+  border-radius: 2px;
+  transition: background-color 0.15s;
+}
+.vnoi-btn:hover {
+  background-color: #194d80;
+}
+
+.vnoi-btn-dark {
+  background-color: #202123;
+  color: #ffffff;
+  font-weight: 600;
+  font-size: 13px;
+  padding: 6px 14px;
+  border-radius: 2px;
+}
+.vnoi-btn-dark:hover {
+  background-color: #404247;
+}
+
+/* Page title rule like VNOJ */
+.vnoi-h1 {
+  font-size: 23px;
+  font-weight: 700;
+  border-bottom: 1px solid var(--border-color);
+  padding-bottom: 6px;
+  margin-bottom: 14px;
+}
+
+/* Markdown & KaTeX prose */
 .md-prose h1, .md-prose h2, .md-prose h3 {
   font-weight: 700;
-  margin-top: 1rem;
-  margin-bottom: 0.5rem;
+  margin-top: 0.9rem;
+  margin-bottom: 0.4rem;
 }
 .md-prose h3 { font-size: 1.05rem; }
-.md-prose p { margin-bottom: 0.75rem; }
-.md-prose ul { list-style: disc; padding-left: 1.4rem; margin-bottom: 0.75rem; }
+.md-prose p { margin-bottom: 0.65rem; }
+.md-prose ul { list-style: disc; padding-left: 1.4rem; margin-bottom: 0.65rem; }
 .md-prose code {
   background: var(--bg-subtle);
   border: 1px solid var(--border-color);
-  padding: 1px 5px;
-  border-radius: 4px;
+  padding: 0 4px;
+  border-radius: 2px;
   font-size: 0.9em;
 }
