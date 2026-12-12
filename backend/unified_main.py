@@ -131,8 +131,6 @@ async def evaluate_ai(
         for col in (job.id_column, job.target_column):
             if col not in sub_df.columns:
                 raise ValueError(f"Missing column '{col}'. Found: {sub_df.columns}")
-        if gt_df.height != sub_df.height:
-            raise ValueError(f"Row count mismatch: expected {gt_df.height}, got {sub_df.height}")
         if sub_df[job.target_column].null_count() > 0:
             raise ValueError(f"Column '{job.target_column}' contains null values")
 
@@ -145,32 +143,42 @@ async def evaluate_ai(
             raise ValueError(f"Duplicate IDs in '{job.id_column}'")
 
         joined = gt_cast.join(sub_cast, on=job.id_column, how="inner")
-        if joined.height != gt_df.height:
-            raise ValueError(f"ID mismatch: matched {joined.height}/{gt_df.height}")
+        if joined.height == 0:
+            raise ValueError("No submission IDs matched ground truth")
 
         preds_all = joined["__pred__"].to_numpy()
         if np.issubdtype(preds_all.dtype, np.floating) and not np.all(np.isfinite(preds_all)):
             raise ValueError("Submission contains NaN or Inf values")
 
-        if "usage" in joined.columns:
+        pub_score = None
+        priv_score = None
+
+        if "usage" in gt_cast.columns:
+            gt_pub_cnt = gt_cast.filter(pl.col("usage").str.to_lowercase() == "public").height
+            gt_priv_cnt = gt_cast.filter(pl.col("usage").str.to_lowercase() == "private").height
             pub_df = joined.filter(pl.col("usage").str.to_lowercase() == "public")
             priv_df = joined.filter(pl.col("usage").str.to_lowercase() == "private")
-            if pub_df.height == 0:
-                pub_df = joined
-            if priv_df.height == 0:
-                priv_df = joined
-        else:
-            pub_df = joined
-            priv_df = joined
 
-        pub_score = _compute_metric(pub_df[job.target_column].to_numpy(), pub_df["__pred__"].to_numpy(), job.metric)
-        priv_score = _compute_metric(priv_df[job.target_column].to_numpy(), priv_df["__pred__"].to_numpy(), job.metric)
+            if gt_pub_cnt > 0 and pub_df.height == gt_pub_cnt:
+                pub_score = round(_compute_metric(pub_df[job.target_column].to_numpy(), pub_df["__pred__"].to_numpy(), job.metric), 6)
+            if gt_priv_cnt > 0 and priv_df.height == gt_priv_cnt:
+                priv_score = round(_compute_metric(priv_df[job.target_column].to_numpy(), priv_df["__pred__"].to_numpy(), job.metric), 6)
+
+            if pub_score is None and priv_score is None:
+                raise ValueError(
+                    f"ID coverage mismatch: matched {pub_df.height}/{gt_pub_cnt} Public IDs and {priv_df.height}/{gt_priv_cnt} Private IDs"
+                )
+        else:
+            if joined.height != gt_df.height:
+                raise ValueError(f"Row count mismatch: matched {joined.height}/{gt_df.height}")
+            s = round(_compute_metric(joined[job.target_column].to_numpy(), joined["__pred__"].to_numpy(), job.metric), 6)
+            pub_score, priv_score = s, s
 
         result_payload = {
             "submission_id": job.submission_id,
             "status": "SCORED",
-            "public_raw_score": round(pub_score, 6),
-            "private_raw_score": round(priv_score, 6),
+            "public_raw_score": pub_score,
+            "private_raw_score": priv_score,
             "error_message": "",
         }
     except Exception as e:

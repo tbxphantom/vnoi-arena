@@ -96,14 +96,25 @@ async def get_ai_problem(slug: str, db: AsyncSession = Depends(get_db)):
     if not p:
         raise HTTPException(status_code=404, detail="AI Problem not found")
 
+    phase = p.contest.phase if p.contest else "PUBLIC"
+    private_unlocked = phase == "PRIVATE_REVEALED"
+
     dataset_url = generate_presigned_get(p.dataset_key) if p.dataset_key else None
+    train_url = generate_presigned_get(p.train_key) if p.train_key else None
+    public_test_url = generate_presigned_get(p.public_test_key) if p.public_test_key else dataset_url
+    private_test_url = (
+        generate_presigned_get(p.private_test_key)
+        if (private_unlocked and p.private_test_key)
+        else None
+    )
     sample_sub_url = generate_presigned_get(p.sample_sub_key) if p.sample_sub_key else None
 
     return {
         "id": p.id,
         "contest_id": p.contest_id,
         "contest_slug": p.contest.slug if p.contest else None,
-        "phase": p.contest.phase if p.contest else "PUBLIC",
+        "phase": phase,
+        "private_unlocked": private_unlocked,
         "slug": p.slug,
         "title": p.title,
         "description_md": p.description_md,
@@ -117,6 +128,10 @@ async def get_ai_problem(slug: str, db: AsyncSession = Depends(get_db)):
         "id_column": p.id_column,
         "target_column": p.target_column,
         "dataset_url": dataset_url,
+        "train_url": train_url,
+        "public_test_url": public_test_url,
+        "private_test_url": private_test_url,
+        "has_private_test": bool(p.private_test_key),
         "sample_sub_url": sample_sub_url,
     }
 
@@ -137,6 +152,9 @@ async def create_ai_problem(
     target_column: str = Form("target"),
     ground_truth_file: UploadFile = File(...),
     dataset_file: Optional[UploadFile] = File(None),
+    train_file: Optional[UploadFile] = File(None),
+    public_test_file: Optional[UploadFile] = File(None),
+    private_test_file: Optional[UploadFile] = File(None),
     sample_sub_file: Optional[UploadFile] = File(None),
     db: AsyncSession = Depends(get_db),
     _: User = Depends(require_admin),
@@ -154,6 +172,21 @@ async def create_ai_problem(
         ds_bytes = await dataset_file.read()
         ds_key = f"public/ai_datasets/{slug}/{dataset_file.filename}"
         upload_bytes(ds_key, ds_bytes, content_type=dataset_file.content_type or "application/octet-stream")
+
+    train_key = ""
+    if train_file:
+        train_key = f"public/ai_datasets/{slug}/train.csv"
+        upload_bytes(train_key, await train_file.read(), content_type="text/csv")
+
+    pub_test_key = ""
+    if public_test_file:
+        pub_test_key = f"public/ai_datasets/{slug}/test_public.csv"
+        upload_bytes(pub_test_key, await public_test_file.read(), content_type="text/csv")
+
+    priv_test_key = ""
+    if private_test_file:
+        priv_test_key = f"private/ai_datasets/{slug}/test_private.csv"
+        upload_bytes(priv_test_key, await private_test_file.read(), content_type="text/csv")
 
     sample_key = ""
     if sample_sub_file:
@@ -175,6 +208,9 @@ async def create_ai_problem(
         id_column=id_column.strip(),
         target_column=target_column.strip(),
         dataset_key=ds_key,
+        train_key=train_key,
+        public_test_key=pub_test_key,
+        private_test_key=priv_test_key,
         sample_sub_key=sample_key,
         ground_truth_key=gt_key,
     )

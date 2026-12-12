@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import Navbar from "@/components/Navbar";
+import AiChatbot from "@/components/AiChatbot";
 
 export const metadata: Metadata = {
   title: "VNOI Online Judge & AI Arena",
@@ -14,6 +15,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className="min-h-screen flex flex-col">
         <Navbar />
         <main className="flex-1 w-full">{children}</main>
+        <AiChatbot />
         <footer className="bg-[#1b1c1d] text-gray-400 text-xs py-5 mt-10 border-t border-gray-800">
           <div className="max-w-[1200px] mx-auto px-4 flex flex-wrap items-center justify-between gap-2">
             <div>© 2026 VNOI Online Judge &amp; AI Arena — Powered by Stateless Binary Engine</div>
