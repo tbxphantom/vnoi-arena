@@ -37,10 +37,12 @@ export default function CPListPage() {
   };
 
   return (
-    <div className="max-w-[1200px] mx-auto bg-white border-x border-[#cccccc] min-h-[calc(100vh-110px)] px-5 py-6 space-y-6">
+    <div className="vnoi-container px-5 py-6 space-y-6">
       <div className="border-b-2 border-[#1ba94c] pb-2 flex items-center justify-between">
-        <h1 className="text-2xl font-bold text-[#231f20]">Problems</h1>
-        <span className="text-xs text-gray-500">Tổng số: {filtered.length} bài tập</span>
+        <h1 className="text-2xl font-bold">Problems</h1>
+        <Link href="/submissions" className="text-xs font-semibold text-[#1958c1] dark:text-blue-400 hover:underline">
+          All Submissions ({filtered.length} bài tập) &raquo;
+        </Link>
       </div>
 
       {/* VNOJ 2-column layout: 3/4 table + 1/4 right search/leaderboard sidebar */}
@@ -117,8 +119,16 @@ export default function CPListPage() {
                 ) : (
                   subs.map((s) => (
                     <tr key={s.id}>
-                      <td className="text-gray-500 font-mono text-xs">#{s.id}</td>
-                      <td className="font-bold text-[#1958c1]">{s.username}</td>
+                      <td className="font-mono text-xs font-bold">
+                        <Link href={`/submissions/${s.id}`} className="text-[#1958c1] dark:text-blue-400 hover:underline">
+                          #{s.id}
+                        </Link>
+                      </td>
+                      <td className="font-bold">
+                        <Link href="/users" className="text-[#d91e18] dark:text-red-400 hover:underline">
+                          {s.username}
+                        </Link>
+                      </td>
                       <td>
                         <Link
                           href={`/cp/${s.problem_slug}`}
