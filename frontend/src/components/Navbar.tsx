@@ -38,7 +38,7 @@ export default function Navbar() {
       <Link
         href={href}
         style={active ? { borderBottom: "5px solid #1ba94c" } : undefined}
-        className={`h-[52px] px-3 flex items-center text-[12.5px] font-semibold uppercase tracking-wide whitespace-nowrap transition ${
+        className={`h-full px-3 flex items-center text-[12.5px] font-semibold uppercase tracking-wide whitespace-nowrap transition ${
           active
             ? "text-white bg-[#151314]"
             : "text-[#cccccc] hover:text-white hover:bg-[#2f2a2c] border-b-[5px] border-transparent"
@@ -52,7 +52,7 @@ export default function Navbar() {
   return (
     <header className="sticky top-0 z-50 h-[52px] bg-[#231f20] border-b border-black">
       <div className="max-w-[1140px] mx-auto px-3 h-full flex items-center justify-between gap-2">
-        <div className="flex items-center h-full gap-2 overflow-x-auto">
+        <div className="flex items-center h-full gap-2">
           {/* Authentic VNOJ Logo */}
           <Link href="/" className="flex items-center gap-2 pr-3 shrink-0">
             <div className="grid grid-cols-2 gap-[2px] w-6 h-6">
